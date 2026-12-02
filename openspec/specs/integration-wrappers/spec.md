@@ -8,7 +8,7 @@ This specification defines the standalone integration wrappers found in `src/int
 - **Decoupling the Monolith**: Replaces the unified `Integrations` god-object with discrete, individually injectable wrapper classes (`ServerInfoIntegration`, `LdapProviderIntegration`, `IngressIntegration`). Each class is injectable into `charm.py` and testable in total isolation.
 - **`EnvVarConvertible` Standard**: Ensures integration data is standardized using Pydantic validation before being converted to standard environment variables via the `EnvVarConvertible` protocol.
 - **Refactoring & Clean-Up**: Removed obsolete files such as `src/cli.py`, `src/secret.py`, and `src/authentik_ldap_outpost.py`. State management and secrets retrieval are delegated directly to standard relation libraries (`AuthentikServerInfoRequirer`), removing duplicated custom logic.
-- **Self-Describing LDAP Directory Metadata**: `LdapProviderIntegration` publishes Authentik's fixed directory layout (`schema`, `read_only`, `user_filter`, search bases, and user/group attribute names) on the `ldap` relation so requirers such as `sssd-operator` do not hardcode it. Search bases derive from `base_dn` and include `ou=virtual-groups` alongside `ou=groups` because Authentik serves each user's primary group there (alternative: bare `base_dn`, which searches the entire tree). `user_filter="(ak-active=TRUE)"` excludes deactivated accounts that the outpost still returns in searches (alternative: leave account-validity filtering to each client's host-access policy).
+- **Self-Describing LDAP Directory Metadata**: `LdapProviderIntegration` publishes Authentik's fixed directory layout (`ldap_schema`, `read_only`, `user_filter`, search bases, and user/group attribute names) on the `ldap` relation so requirers such as `sssd-operator` do not hardcode it. Search bases derive from `base_dn` and include `ou=virtual-groups` alongside `ou=groups` because Authentik serves each user's primary group there (alternative: bare `base_dn`, which searches the entire tree). `user_filter="(ak-active=TRUE)"` excludes deactivated accounts that the outpost still returns in searches (alternative: leave account-validity filtering to each client's host-access policy).
 
 ## Requirements
 ### Requirement: `ServerInfoIntegration` implements `EnvVarConvertible`
@@ -36,7 +36,7 @@ This specification defines the standalone integration wrappers found in `src/int
 method SHALL call `LdapProvider.update_relations_app_data()` with an
 `LdapProviderData` containing `urls`, `ldaps_urls`, `base_dn`, `bind_dn`,
 `bind_password`, `starttls=False`, `auth_method="simple"`, and Authentik's
-directory metadata fields (`schema="rfc2307bis"`, `read_only=True`,
+directory metadata fields (`ldap_schema="rfc2307bis"`, `read_only=True`,
 `user_filter="(ak-active=TRUE)"`, `user_search_bases=[f"ou=users,{base_dn}"]`,
 `user_object_class="user"`, `user_name="cn"`,
 `group_search_bases=[f"ou=groups,{base_dn}", f"ou=virtual-groups,{base_dn}"]`,

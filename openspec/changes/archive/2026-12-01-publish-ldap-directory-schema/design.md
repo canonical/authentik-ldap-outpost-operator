@@ -17,7 +17,7 @@ Authentik's LDAP outpost serves users under `ou=users,<base_dn>`, groups under `
 
 - **Publish both `ou=groups,<base_dn>` and `ou=virtual-groups,<base_dn>` in `group_search_bases`**: Authentik places each user's primary group (`gidNumber == uidNumber`) under `ou=virtual-groups,<base_dn>`. Publishing only `ou=groups,<base_dn>` breaks primary GID resolution in NSS. Alternative: publishing bare `base_dn`, which searches the entire tree unnecessarily.
 - **Publish `user_filter="(ak-active=TRUE)"`**: Key-based SSH logins bypass LDAP bind, so without an active-user filter deactivated Authentik accounts could still log in. Using `user_filter` keeps account-validity filtering separate from host-level access policies.
-- **Publish `schema="rfc2307bis"` with explicit overrides (`user_object_class="user"`, `user_name="cn"`, `group_object_class="group"`, `group_name="cn"`, `group_member="member"`) and `read_only=True`**: Matches Authentik's outpost Go implementation and official SSSD integration guide while explicitly signaling that `MODIFY` / password changes are unsupported.
+- **Publish `ldap_schema="rfc2307bis"` with explicit overrides (`user_object_class="user"`, `user_name="cn"`, `group_object_class="group"`, `group_name="cn"`, `group_member="member"`) and `read_only=True`**: Matches Authentik's outpost Go implementation and official SSSD integration guide while explicitly signaling that `MODIFY` / password changes are unsupported.
 
 ## Risks / Trade-offs
 

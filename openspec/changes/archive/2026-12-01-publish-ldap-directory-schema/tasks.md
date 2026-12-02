@@ -4,7 +4,7 @@
 
 ## 2. LDAP Provider Integration
 
-- [x] 2.1 Update `LdapProviderIntegration.update_relation_data()` in `src/integrations.py` to populate Authentik's `schema`, `read_only`, `user_filter`, `user_search_bases`, `user_object_class`, `user_name`, `group_search_bases`, `group_object_class`, `group_name`, and `group_member` fields
+- [x] 2.1 Update `LdapProviderIntegration.update_relation_data()` in `src/integrations.py` to populate Authentik's `ldap_schema`, `read_only`, `user_filter`, `user_search_bases`, `user_object_class`, `user_name`, `group_search_bases`, `group_object_class`, `group_name`, and `group_member` fields
 
 ## 3. Unit Tests
 

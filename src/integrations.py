@@ -142,7 +142,7 @@ class LdapProviderIntegration:
             bind_dn=bind_dn,
             bind_password=password,
             auth_method="simple",
-            schema="rfc2307bis",
+            ldap_schema="rfc2307bis",
             read_only=True,
             user_filter="(ak-active=TRUE)",
             user_search_bases=[f"ou=users,{base_dn}"],

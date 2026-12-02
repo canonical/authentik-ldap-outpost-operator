@@ -7,7 +7,7 @@
 method SHALL call `LdapProvider.update_relations_app_data()` with an
 `LdapProviderData` containing `urls`, `ldaps_urls`, `base_dn`, `bind_dn`,
 `bind_password`, `starttls=False`, `auth_method="simple"`, and Authentik's
-directory metadata fields (`schema="rfc2307bis"`, `read_only=True`,
+directory metadata fields (`ldap_schema="rfc2307bis"`, `read_only=True`,
 `user_filter="(ak-active=TRUE)"`, `user_search_bases=[f"ou=users,{base_dn}"]`,
 `user_object_class="user"`, `user_name="cn"`,
 `group_search_bases=[f"ou=groups,{base_dn}", f"ou=virtual-groups,{base_dn}"]`,

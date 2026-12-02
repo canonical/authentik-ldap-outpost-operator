@@ -428,7 +428,7 @@ class TestLdapRelation:
             consumer_rel.local_app_data.get("bind_dn")
             == f"cn=ldap-client-relation-1,ou=users,{base_dn}"
         )
-        assert consumer_rel.local_app_data.get("schema") == "rfc2307bis"
+        assert consumer_rel.local_app_data.get("ldap_schema") == "rfc2307bis"
         assert consumer_rel.local_app_data.get("read_only") == "True"
         assert consumer_rel.local_app_data.get("user_filter") == "(ak-active=TRUE)"
         assert json.loads(consumer_rel.local_app_data["user_search_bases"]) == [
@@ -482,7 +482,7 @@ class TestLdapRelation:
             consumer_rel.local_app_data.get("bind_dn")
             == f"cn=ldap-client-relation-1,ou=users,{custom_base_dn}"
         )
-        assert consumer_rel.local_app_data.get("schema") == "rfc2307bis"
+        assert consumer_rel.local_app_data.get("ldap_schema") == "rfc2307bis"
         assert consumer_rel.local_app_data.get("read_only") == "True"
         assert consumer_rel.local_app_data.get("user_filter") == "(ak-active=TRUE)"
         assert json.loads(consumer_rel.local_app_data["user_search_bases"]) == [
