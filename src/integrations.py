@@ -142,6 +142,16 @@ class LdapProviderIntegration:
             bind_dn=bind_dn,
             bind_password=password,
             auth_method="simple",
+            ldap_schema="rfc2307bis",
+            read_only=True,
+            user_filter="(ak-active=TRUE)",
+            user_search_bases=[f"ou=users,{base_dn}"],
+            user_object_class="user",
+            user_name="cn",
+            group_search_bases=[f"ou=groups,{base_dn}", f"ou=virtual-groups,{base_dn}"],
+            group_object_class="group",
+            group_name="cn",
+            group_member="member",
         )
         self._provider.update_relations_app_data(data, relation_id=relation_id)
 

@@ -46,7 +46,7 @@ Comprehensive documentation for Charmed Authentik and the LDAP Outpost is availa
 | Relation Name | Role | Interface | Description |
 |:---|:---|:---|:---|
 | `authentik-server-info` | Requirer | `authentik-server-info` | Receives endpoints and bootstrap credentials from the core Authentik Server charm. |
-| `ldap` | Provider | `ldap` | Exposes LDAP service details (URLs, Base DN, Bind DN, and password) to directory consumer applications. |
+| `ldap` | Provider | `ldap` | Exposes LDAP service details (URLs, Base DN, Bind DN, password, directory schema, search bases, and attribute mappings) to directory consumer applications. |
 
 ---
 
