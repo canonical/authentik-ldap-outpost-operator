@@ -13,12 +13,7 @@ This specification defines the shared helper modules, environment configurations
 
 ## Requirements
 ### Requirement: `utils.py` contains only `container_connectivity`, `server_info_integration_exists`, and `NOOP_CONDITIONS`
-`src/utils.py` SHALL define:
-- `container_connectivity(charm: AuthentikLdapCharm) -> bool` — returns `charm.unit.get_container(WORKLOAD_CONTAINER).can_connect()`
-- `server_info_integration_exists(charm: AuthentikLdapCharm) -> bool` — returns `bool(charm.model.get_relation(SERVER_INFO_RELATION))`
-- `NOOP_CONDITIONS: tuple[Condition, ...] = (container_connectivity, server_info_integration_exists)`
-
-All other helpers from the old `utils.py` (`condition_factory`, `database_integration_exists`, `leader_unit`) SHALL be removed.
+`src/utils.py` SHALL define `container_connectivity(charm) -> bool`, `server_info_integration_exists(charm) -> bool`, and `NOOP_CONDITIONS = (container_connectivity, server_info_integration_exists)`, removing legacy helpers (`condition_factory`, `database_integration_exists`, `leader_unit`).
 
 #### Scenario: container_connectivity returns False when not connected
 - **WHEN** the container cannot connect
@@ -29,13 +24,7 @@ All other helpers from the old `utils.py` (`condition_factory`, `database_integr
 - **THEN** it contains `container_connectivity` and `server_info_integration_exists`
 
 ### Requirement: `WorkloadService` provides lifecycle helpers
-`services.py` SHALL define a `WorkloadService` class with:
-- `__init__(self, unit: Unit)` — stores `unit` and `container = unit.get_container(WORKLOAD_CONTAINER)`
-- `version: str` property — runs `/ldap version` via pebble exec; returns empty string on error
-- `set_version(self) -> None` — calls `self._unit.set_workload_version(self.version)` with error handling
-- `open_port(self) -> None` — `self._unit.open_port(protocol="tcp", port=LDAP_PORT)` only
-- `is_running(self) -> bool` — checks service is running AND `PEBBLE_READY_CHECK_NAME` check is UP
-- `is_failing(self) -> bool` — checks service is running AND `PEBBLE_READY_CHECK_NAME` check is DOWN
+`services.py` SHALL define `WorkloadService(unit)` with `version` (`/ldap version` via Pebble exec), `set_version()`, `open_port()` (TCP `LDAP_PORT` only), `is_running()` (service running and `PEBBLE_READY_CHECK_NAME` UP), and `is_failing()` (service running and check DOWN).
 
 #### Scenario: open_port opens only the container's cleartext LDAP port
 - **WHEN** `open_port()` is called
@@ -49,15 +38,7 @@ All other helpers from the old `utils.py` (`condition_factory`, `database_integr
 - **THEN** `is_running()` returns `False`
 
 ### Requirement: `PebbleService` uses `startup: "disabled"` and `render_pebble_layer()`
-`AuthentikLdapWorkload.build_layer()` SHALL set `startup: "disabled"` (not `"enabled"`).
-
-`PebbleService` SHALL expose `render_pebble_layer(*env_var_sources: EnvVarConvertible) -> Layer` that merges `DEFAULT_CONTAINER_ENV` with each source's `to_env_vars()` (last wins) and returns a `Layer` object.
-
-`PebbleService.plan(layer)` SHALL:
-1. Call `container.add_layer(SERVICE_NAME, layer, combine=True)`
-2. If the service is not running: call `container.start(SERVICE_NAME)`
-3. Otherwise: call `container.replan()`
-4. Raise `PebbleError` on failure
+`AuthentikLdapWorkload.build_layer()` SHALL set `startup: "disabled"`. `PebbleService` SHALL expose `render_pebble_layer(*env_var_sources)` merging `DEFAULT_CONTAINER_ENV` with each source's `to_env_vars()`, and `plan(layer)` to add the layer, `start()` or `replan()` the service, and raise `PebbleError` on failure.
 
 #### Scenario: startup is disabled
 - **WHEN** `render_pebble_layer()` is called
@@ -65,6 +46,10 @@ All other helpers from the old `utils.py` (`condition_factory`, `database_integr
 
 ### Requirement: `env_vars.py` uses `EnvVars` TypeAlias and removes `EnvVarMerger`
 `env_vars.py` SHALL define `EnvVars: TypeAlias = Mapping[str, Union[str, bool]]`, update `EnvVarConvertible.to_env_vars()` to return `EnvVars`, and remove `EnvVarMerger`. `DEFAULT_CONTAINER_ENV` SHALL contain the base env vars for the workload (`AUTHENTIK_INSECURE`, placeholder `AUTHENTIK_HOST`, `AUTHENTIK_TOKEN`, `AUTHENTIK_LOG_LEVEL`).
+
+#### Scenario: Default env vars are defined
+- **WHEN** `DEFAULT_CONTAINER_ENV` is inspected
+- **THEN** it includes `AUTHENTIK_INSECURE`, `AUTHENTIK_HOST`, `AUTHENTIK_TOKEN`, and `AUTHENTIK_LOG_LEVEL`
 
 ### Requirement: `configs.py` implements `to_env_vars()`
 `CharmConfig` SHALL implement `to_env_vars() -> EnvVars` returning:

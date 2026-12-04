@@ -2,7 +2,7 @@
 
 This spec covers the full observability stack for the LDAP outpost: log forwarding (Loki), metrics scraping (Prometheus), dashboard (Grafana), distributed tracing (Tempo), and Kubernetes resource patching. All four relations are already declared in `charmcraft.yaml` but none are wired in code.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: `LogForwarder` initialised in `__init__`
 `charm.py.__init__` SHALL instantiate `LogForwarder(charm=self, relation_name=LOGGING_RELATION)`. No additional event wiring or `_reconcile()` changes are required — `LogForwarder` is passive.
@@ -26,7 +26,7 @@ This spec covers the full observability stack for the LDAP outpost: log forwardi
 - **THEN** a dashboard appears in Grafana
 
 ### Requirement: `TracingEndpointRequirer` + `TracingData` frozen dataclass
-`charm.py.__init__` SHALL instantiate `TracingEndpointRequirer(charm=self, relation_name=TRACING_RELATION, protocols=["otlp_http"])`, assigned to `self.tracing_requirer`. `integrations.py` SHALL define `TracingData` as a `@dataclass(frozen=True)` with fields `is_ready: bool = False` and `http_endpoint: str = ""`, implementing `to_env_vars() -> EnvVars` and a `load(requirer) -> TracingData` classmethod — mirroring the pattern in authentik-server. `charm.py._ensure_pebble_layer()` SHALL pass `TracingData.load(self.tracing_requirer)` to `render_pebble_layer()`.
+`charm.py.__init__` SHALL instantiate `TracingEndpointRequirer` (`TRACING_RELATION`, `protocols=["otlp_http"]`). `integrations.py` SHALL define frozen `TracingData` (`is_ready=False`, `http_endpoint=""`, `to_env_vars()`, `load(requirer)`), passed from `_ensure_pebble_layer()` to `render_pebble_layer()`.
 
 #### Scenario: Tracing env var injected when relation ready
 - **WHEN** `juju integrate authentik-ldap-outpost:tracing tempo:tracing`
@@ -48,7 +48,7 @@ This spec covers the full observability stack for the LDAP outpost: log forwardi
 - **THEN** the error is logged and `_on_holistic_handler` is called
 
 ### Requirement: Alert rules exist
-`src/prometheus_alert_rules/` SHALL contain `authentik_ldap_outpost_unavailable.rule` (alerts `AuthentikLdapOutpostUnavailable-multiple` and `-all`) and `authentik_ldap_outpost_disconnected.rule` (alert `AuthentikLdapOutpostDisconnected`, firing when `authentik_outpost_connection == 0` for 5 minutes). `src/loki_alert_rules/` SHALL contain `authentik_ldap_outpost_high_severity_log.rule` (alert `HighFrequencyHighSeverityLog`, using the `{%%juju_topology%%}` stub). `MetricsEndpointProvider` SHALL be configured to load rules from `src/prometheus_alert_rules/`.
+`src/prometheus_alert_rules/` SHALL contain `authentik_ldap_outpost_unavailable.rule` and `authentik_ldap_outpost_disconnected.rule`, `src/loki_alert_rules/` SHALL contain `authentik_ldap_outpost_high_severity_log.rule` (with `{%%juju_topology%%}`), and `MetricsEndpointProvider` SHALL load `src/prometheus_alert_rules/`.
 
 #### Scenario: Alert rule files are valid YAML
 - **WHEN** the alert rule files are parsed

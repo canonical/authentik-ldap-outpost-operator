@@ -34,13 +34,7 @@ When the `expose_ldap_ingress` configuration option is set to `true`, the charm 
 - **THEN** the charm writes both the `ldaps` and `ldap` entrypoint definitions and their TCP route configurations to the Traefik relation databag
 
 ### Requirement: Advertise no LDAPS endpoint when Traefik is absent
-When `ldaps_enabled` is `false`, the charm SHALL publish an empty `ldaps_urls`
-list on every `ldap` relation. It SHALL NOT fall back to advertising
-`ldaps://<unit-or-service-address>:636`: TLS is terminated exclusively at
-Traefik, no certificate is ever provisioned to the outpost container, and the
-container serves no LDAPS listener, so such a URI would never be usable.
-Consumers SHALL determine LDAPS availability from the `ldaps_enabled` databag
-field rather than from the presence of `ldaps_urls`.
+When `ldaps_enabled` is `false`, the charm SHALL publish an empty `ldaps_urls` list on every `ldap` relation and SHALL NOT fall back to `ldaps://<unit-or-service-address>:636` (TLS terminates exclusively at Traefik; the container has no LDAPS listener). Consumers SHALL check `ldaps_enabled`.
 
 #### Scenario: LDAPS advertisement is withdrawn without Traefik
 - **WHEN** no `traefik-route` relation is active, or Traefik reports a
@@ -49,11 +43,7 @@ field rather than from the presence of `ldaps_urls`.
   `ldaps_urls` serialised as an empty list
 
 ### Requirement: Advertise the SNI-matched host for LDAPS
-The charm SHALL advertise `ldaps://<ingress_domain>:636` whenever
-`ingress_domain` is configured, rather than Traefik's own external hostname.
-The LDAPS router rule is ``HostSNI(`<ingress_domain>`)``, so advertising any
-other host would make clients present an SNI that cannot match the rule, and
-Traefik would drop the connection.
+The charm SHALL advertise `ldaps://<ingress_domain>:636` whenever `ingress_domain` is configured rather than Traefik's own external hostname, so client SNI matches Traefik's `HostSNI(<ingress_domain>)` rule.
 
 #### Scenario: Configured ingress domain is the advertised LDAPS host
 - **WHEN** `ingress_domain` is set and the Traefik route is active over HTTPS
