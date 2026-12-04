@@ -11,7 +11,7 @@ This specification outlines the shared unit testing configuration and fixtures e
 
 ## Requirements
 ### Requirement: create_state factory
-`tests/unit/conftest.py` SHALL export a module-level function `create_state()` that returns a complete `ops.testing.State` with sensible defaults. It MUST accept the keyword arguments: `leader` (bool, default `True`), `secrets` (list, default `[]`), `relations` (list, default `[]`), `containers` (list, default container with `can_connect=True`), `config` (dict, default `{}`), `can_connect` (bool, default `True`). When `containers` is not provided the default container MUST be `testing.Container("authentik-ldap", can_connect=can_connect)`.
+`tests/unit/conftest.py` SHALL export `create_state()` returning an `ops.testing.State` with defaults `leader=True`, `secrets=[]`, `relations=[]`, `config={}`, `can_connect=True`, and `containers=[testing.Container("authentik-ldap", can_connect=can_connect)]` when `containers` is omitted.
 
 #### Scenario: Minimal call returns leader state with connected container
 - **WHEN** `create_state()` is called with no arguments

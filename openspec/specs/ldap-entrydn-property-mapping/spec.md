@@ -55,9 +55,10 @@ The Authentik API client SHALL search for each of the following four default LDA
 ---
 
 ### Requirement: LDAP Property Mappings Assignment and Merging
-The Authentik API client SHALL retrieve the UUIDs of these default mappings and associate them with the LDAP Provider's `property_mappings` attribute.
-To ensure administrative changes are not lost:
-1. **WHEN** the LDAP Provider already exists
-2. **THEN** the API client SHALL perform a GET request on `/api/v3/providers/ldap/{id}/` to fetch its current configuration
-3. **AND** SHALL merge the pre-existing property mapping UUIDs with the default mapping UUIDs, preventing duplicates
-4. **AND** SHALL patch the provider via `PATCH /api/v3/providers/ldap/{id}/` using the merged list of UUIDs in `property_mappings`
+The Authentik API client SHALL retrieve the default mapping UUIDs and merge them with any existing `property_mappings` on the LDAP Provider without losing administrative changes.
+
+#### Scenario: Existing provider mappings are preserved on merge
+- **WHEN** the LDAP Provider already exists
+- **THEN** the API client fetches `/api/v3/providers/ldap/{id}/`
+- **AND** merges existing `property_mappings` UUIDs with the default mapping UUIDs without duplicates
+- **AND** patches `/api/v3/providers/ldap/{id}/` with the merged list
