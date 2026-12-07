@@ -21,5 +21,4 @@ Authentik's LDAP outpost serves users under `ou=users,<base_dn>`, groups under `
 
 ## Risks / Trade-offs
 
-- **Dependency release ordering**: `pyproject.toml` and `requirements.txt` require `charmlibs-interfaces-ldap>=1.2.0`, so `uv.lock` cannot be refreshed and charm CI cannot pack until `charmlibs-interfaces-ldap` 1.2.0 is published on PyPI.
 - **Virtual group name collisions**: If an Authentik group shares a name with a username, searching both `ou=groups` and `ou=virtual-groups` can expose two groups with the same `cn` (inherent to Authentik's virtual-group design).

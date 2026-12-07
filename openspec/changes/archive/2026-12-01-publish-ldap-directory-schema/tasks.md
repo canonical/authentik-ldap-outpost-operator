@@ -1,6 +1,6 @@
 ## 1. Dependency Update
 
-- [x] 1.1 Update `charmlibs-interfaces-ldap` minimum version to `>=1.2.0` in `pyproject.toml` and `requirements.txt`
+- [x] 1.1 Update `charmlibs-interfaces-ldap` minimum version to `>=1.2.0` in `pyproject.toml` and `requirements.txt`, and lock `1.2.0` in `uv.lock`
 
 ## 2. LDAP Provider Integration
 
