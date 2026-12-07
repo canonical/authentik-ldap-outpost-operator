@@ -421,14 +421,161 @@ class TestLdapRelation:
         }
 
         # Assert consumer relation gets the provisioned details
+        base_dn = "dc=ldap,dc=goauthentik,dc=io"
         consumer_rel = state_out.get_relation(ldap_relation.id)
-        assert consumer_rel.local_app_data.get("base_dn") == "dc=ldap,dc=goauthentik,dc=io"
+        assert consumer_rel.local_app_data.get("base_dn") == base_dn
         assert (
             consumer_rel.local_app_data.get("bind_dn")
-            == "cn=ldap-client-relation-1,ou=users,dc=ldap,dc=goauthentik,dc=io"
+            == f"cn=ldap-client-relation-1,ou=users,{base_dn}"
         )
+        assert consumer_rel.local_app_data.get("ldap_schema") == "rfc2307bis"
+        assert consumer_rel.local_app_data.get("read_only") == "True"
+        assert consumer_rel.local_app_data.get("user_filter") == "(ak-active=TRUE)"
+        assert json.loads(consumer_rel.local_app_data["user_search_bases"]) == [
+            f"ou=users,{base_dn}"
+        ]
+        assert consumer_rel.local_app_data.get("user_object_class") == "user"
+        assert consumer_rel.local_app_data.get("user_name") == "cn"
+        assert json.loads(consumer_rel.local_app_data["group_search_bases"]) == [
+            f"ou=groups,{base_dn}",
+            f"ou=virtual-groups,{base_dn}",
+        ]
+        assert consumer_rel.local_app_data.get("group_object_class") == "group"
+        assert consumer_rel.local_app_data.get("group_name") == "cn"
+        assert consumer_rel.local_app_data.get("group_member") == "member"
         bind_secret_id = consumer_rel.local_app_data["bind_password_secret"]
         assert state_out.get_secret(id=bind_secret_id).tracked_content.keys() == {"password"}
+
+    def test_ldap_relation_joined_with_custom_base_dn(
+        self,
+        context: testing.Context,
+        server_info_relation: testing.Relation,
+    ) -> None:
+        """Test that custom base_dn propagates to search bases and LDAP metadata."""
+        custom_base_dn = "dc=example,dc=org"
+        secret_token = testing.Secret(
+            {"api-token": "token123"},
+            id="secret:xyz",
+        )
+        secret_password = testing.Secret(
+            {"bootstrap-password": "password123"},
+            id="secret:abc",
+        )
+        ldap_relation = testing.Relation(
+            endpoint="ldap",
+            interface="ldap",
+            remote_app_name="nextcloud",
+        )
+
+        state_in = create_state(
+            can_connect=True,
+            relations=[server_info_relation, ldap_relation],
+            secrets=[secret_token, secret_password],
+            config={"base_dn": custom_base_dn},
+        )
+
+        state_out = context.run(context.on.relation_joined(ldap_relation), state_in)
+
+        consumer_rel = state_out.get_relation(ldap_relation.id)
+        assert consumer_rel.local_app_data.get("base_dn") == custom_base_dn
+        assert (
+            consumer_rel.local_app_data.get("bind_dn")
+            == f"cn=ldap-client-relation-1,ou=users,{custom_base_dn}"
+        )
+        assert consumer_rel.local_app_data.get("ldap_schema") == "rfc2307bis"
+        assert consumer_rel.local_app_data.get("read_only") == "True"
+        assert consumer_rel.local_app_data.get("user_filter") == "(ak-active=TRUE)"
+        assert json.loads(consumer_rel.local_app_data["user_search_bases"]) == [
+            f"ou=users,{custom_base_dn}"
+        ]
+        assert consumer_rel.local_app_data.get("user_object_class") == "user"
+        assert consumer_rel.local_app_data.get("user_name") == "cn"
+        assert json.loads(consumer_rel.local_app_data["group_search_bases"]) == [
+            f"ou=groups,{custom_base_dn}",
+            f"ou=virtual-groups,{custom_base_dn}",
+        ]
+        assert consumer_rel.local_app_data.get("group_object_class") == "group"
+        assert consumer_rel.local_app_data.get("group_name") == "cn"
+        assert consumer_rel.local_app_data.get("group_member") == "member"
+
+    def test_config_changed_updates_search_bases_on_existing_ldap_relation(
+        self,
+        context: testing.Context,
+        server_info_relation: testing.Relation,
+    ) -> None:
+        """Test that reconfiguring base_dn updates search bases and bind_dn in place."""
+        old_base_dn = "dc=ldap,dc=goauthentik,dc=io"
+        new_base_dn = "dc=corp,dc=example,dc=com"
+        secret_token = testing.Secret({"api-token": "token123"}, id="secret:xyz")
+        secret_password = testing.Secret({"bootstrap-password": "password123"}, id="secret:abc")
+        token_secret = testing.Secret(
+            {"token": "mock-token-123"},
+            id="secret:outpost",
+            owner="app",
+            label=f"authentik-ldap-outpost-token-{DEPLOYMENT_IDENTITY}",
+        )
+        ldap_relation = testing.Relation(
+            endpoint="ldap",
+            interface="ldap",
+            remote_app_name="nextcloud",
+            local_app_data={
+                "base_dn": old_base_dn,
+                "bind_dn": f"cn=ldap-client-relation-1,ou=users,{old_base_dn}",
+                "user_search_bases": json.dumps([f"ou=users,{old_base_dn}"]),
+                "group_search_bases": json.dumps([
+                    f"ou=groups,{old_base_dn}",
+                    f"ou=virtual-groups,{old_base_dn}",
+                ]),
+            },
+        )
+        bind_secret = testing.Secret(
+            {"password": "existing-password"},
+            id="secret:bind",
+            owner="app",
+            label=f"relation-{ldap_relation.id}-bind-account-secret",
+        )
+        peer_relation = testing.PeerRelation(
+            endpoint="authentik-ldap-peers",
+            interface="authentik_ldap_peers",
+            local_app_data={
+                "provider_pk": "1",
+                "outpost_uuid": "outpost-uuid",
+                "outpost_token_secret_id": "secret:outpost",
+                "last_base_dn": old_base_dn,
+                "last_search_mode": "cached",
+                "last_bind_mode": "cached",
+                "last_mfa_support": "False",
+                f"client_{ldap_relation.id}": json.dumps({
+                    "user_id": "42",
+                    "username": "ldap-client-relation-1",
+                    "last_user": "",
+                    "last_group": "",
+                }),
+            },
+        )
+
+        state_in = create_state(
+            can_connect=True,
+            relations=[server_info_relation, ldap_relation, peer_relation],
+            secrets=[secret_token, secret_password, token_secret, bind_secret],
+            config={"base_dn": new_base_dn},
+        )
+
+        state_out = context.run(context.on.config_changed(), state_in)
+
+        consumer_rel = state_out.get_relation(ldap_relation.id)
+        assert consumer_rel.local_app_data.get("base_dn") == new_base_dn
+        assert (
+            consumer_rel.local_app_data.get("bind_dn")
+            == f"cn=ldap-client-relation-1,ou=users,{new_base_dn}"
+        )
+        assert json.loads(consumer_rel.local_app_data["user_search_bases"]) == [
+            f"ou=users,{new_base_dn}"
+        ]
+        assert json.loads(consumer_rel.local_app_data["group_search_bases"]) == [
+            f"ou=groups,{new_base_dn}",
+            f"ou=virtual-groups,{new_base_dn}",
+        ]
 
     def test_ldap_relation_broken_deletes_service_account(
         self,
