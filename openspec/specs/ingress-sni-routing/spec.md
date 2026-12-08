@@ -1,7 +1,8 @@
 # ingress-sni-routing Specification
 
 ## Purpose
-TBD - created by archiving change custom-ingress-domain. Update Purpose after archive.
+
+Defines the `ingress_domain` configuration option and dynamic `HostSNI` Traefik router rule generation for the Authentik LDAP Outpost charm.
 ## Requirements
 ### Requirement: Support ingress_domain configuration option
 The charm SHALL define and support an `ingress_domain` configuration option of type `string` inside `charmcraft.yaml` to let administrators configure a custom domain name for the external ingress route.

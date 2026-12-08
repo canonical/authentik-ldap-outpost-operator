@@ -30,31 +30,7 @@ This specification defines the standalone integration wrappers found in `src/int
 - **THEN** `ServerInfoIntegration.is_ready` returns `True`
 
 ### Requirement: `LdapProviderIntegration.update_relation_data()` advertises only reachable endpoints
-`LdapProviderIntegration` SHALL wrap `LdapProvider` from
-`charmlibs.interfaces.ldap`. Its
-`update_relation_data(relation_id, cluster_address, base_dn, bind_dn, password, ldaps_enabled=False, external_host=None, expose_ldap_ingress=False, ingress_domain=None)`
-method SHALL call `LdapProvider.update_relations_app_data()` with an
-`LdapProviderData` containing `urls`, `ldaps_urls`, `base_dn`, `bind_dn`,
-`bind_password`, `starttls=False`, `auth_method="simple"`, and Authentik's
-directory metadata fields (`ldap_schema="rfc2307bis"`, `read_only=True`,
-`user_filter="(ak-active=TRUE)"`, `user_search_bases=[f"ou=users,{base_dn}"]`,
-`user_object_class="user"`, `user_name="cn"`,
-`group_search_bases=[f"ou=groups,{base_dn}", f"ou=virtual-groups,{base_dn}"]`,
-`group_object_class="group"`, `group_name="cn"`, `group_member="member"`) for
-the specified relation ID. Callers SHALL pass arguments by keyword.
-
-Endpoint construction SHALL advertise only endpoints that are actually
-reachable:
-
-- `urls` SHALL be `[ldap://<external_host>:<EXTERNAL_LDAP_PORT>]` when
-  `expose_ldap_ingress` is enabled and an `external_host` is known, and SHALL
-  otherwise be `[ldap://<cluster_address>:<LDAP_PORT>]`. `cluster_address` SHALL
-  be the application's Kubernetes Service DNS name, never Traefik's host,
-  because Traefik does not expose `LDAP_PORT`.
-- `ldaps_urls` SHALL be `[ldaps://<host>:<EXTERNAL_LDAPS_PORT>]` when
-  `ldaps_enabled` and a host is known, and SHALL otherwise be an empty list. The
-  host SHALL be `ingress_domain` when set, falling back to `external_host`,
-  because the LDAPS router matches `HostSNI` on that name.
+`LdapProviderIntegration` (`charmlibs.interfaces.ldap`) SHALL expose `update_relation_data(...)` writing `LdapProviderData` (`starttls=False`, `auth_method="simple"`, `ldap_schema="rfc2307bis"`, `read_only=True`, `user_filter="(ak-active=TRUE)"`, search bases, user/group attrs). `urls` SHALL use `external_host:EXTERNAL_LDAP_PORT` if `expose_ldap_ingress` else `cluster_address:LDAP_PORT`; `ldaps_urls` SHALL use `(ingress_domain or external_host):EXTERNAL_LDAPS_PORT` if `ldaps_enabled` else `[]`.
 
 #### Scenario: Provider data written to relation
 - **WHEN** `update_relation_data()` is called with
